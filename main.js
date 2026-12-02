@@ -1,40 +1,31 @@
-// 画面の読み込みが完了したらアプリ全体の初期設定を開始します
 document.addEventListener('DOMContentLoaded', function() {
-  // 歩数グラフの現在の表示モード（初期値は日別 'day'）を保持します
   let currentChartMode = 'day';
 
-  // 【共通関数】最新データを読み込み、画面と地図をまとめて再描画します
+  // 最新データを読み込み、画面と地図をまとめて再描画する
   function refreshApp() {
-    // 1. 保存データを読み込みます
     const data = StorageManager.loadData();
-    // 2. 選択中コース専用の累計歩数・履歴・ワープ開始距離を取り出します
     const cStats = StorageManager.getCourseStats(data.currentCourseId, data);
-    // 3. 選択中コース専用の歩数・歩幅・ワープ開始距離から進行状況を判定します
     const progress = WalkLogic.evaluateProgress(
       data.currentCourseId,
       cStats.totalSteps,
       data.strideCm,
       cStats.startKm
     );
-    // 4. 励ましメッセージを作成します
     const message = WalkLogic.createEncouragementMessage(progress);
-    // 5. 全コース共通の履歴から期間別の歩数グラフ用データを集計します
     const chartSummary = WalkLogic.aggregateByPeriod(
       data.history,
       currentChartMode
     );
-    // 6. 画面全体の表示を更新します
     UIManager.renderAll(data, progress, message, chartSummary, currentChartMode);
-    // 7. 地図の描画とピン位置を更新します
     MapManager.updateMap(data.currentCourseId, progress);
   }
 
-  // アプリ起動時の初期セットアップを実行します
+  // アプリ起動時の初期セットアップ
   UIManager.initCourseOptions();
   UIManager.setTodayDate();
   refreshApp();
 
-  // --- イベント1：上部のタブ切り替えボタンが押された時の処理 ---
+  // --- イベント1：上部のタブ切り替え ---
   const tabButtons = document.querySelectorAll('.tab-btn');
   for (let i = 0; i < tabButtons.length; i++) {
     const btn = tabButtons.item(i);
@@ -42,7 +33,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const targetId = this.getAttribute('data-target');
       if (targetId) {
         UIManager.switchTab(targetId);
-        // 記録・現在地タブに戻った時は地図サイズ崩れを防ぐため再描画します
         if (targetId === 'tab-home') {
           refreshApp();
         }
@@ -50,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // --- イベント2：「この歩数を記録する」ボタンが押された時の処理 ---
+  // --- イベント2：「この歩数を記録する」ボタン ---
   const addStepsBtn = document.getElementById('btn-add-steps');
   if (addStepsBtn) {
     addStepsBtn.addEventListener('click', function() {
@@ -59,7 +49,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const dateVal = dateInput ? dateInput.value : '';
       const stepsVal = stepsInput ? Number(stepsInput.value) : 0;
 
-      // 日付や歩数が未入力・0以下の場合は警告を出して止めます
       if (!dateVal) {
         alert('日付を選択してください。');
         return;
@@ -69,19 +58,16 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
 
-      // 全体履歴と選択中コース専用履歴の両方に歩数を追加保存します
       StorageManager.addStepRecord(dateVal, stepsVal);
-      // 入力欄を空にして画面全体を更新します
       stepsInput.value = '';
       refreshApp();
       alert(stepsVal.toLocaleString() + ' 歩を記録しました！');
     });
   }
 
-  // --- イベント3-1：「設定を保存する」ボタンとコース変更時の連動処理 ---
+  // --- イベント3-1：コース変更時＆身長入力時のリアルタイム連動 ---
   const courseSelectEl = document.getElementById('select-course');
   if (courseSelectEl) {
-    // 設定画面でコースを切り替えた時、下のワープ先候補も連動して切り替えます
     courseSelectEl.addEventListener('change', function() {
       const data = StorageManager.loadData();
       const nextCid = courseSelectEl.value;
@@ -90,70 +76,63 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  const saveSettingsBtn = document.getElementById('btn-save-settings');
-  if (saveSettingsBtn) {
-    saveSettingsBtn.addEventListener('click', function() {
-      const courseSelect = document.getElementById('select-course');
-      const strideInput = document.getElementById('input-stride');
-      const nextCourseId = courseSelect ? courseSelect.value : 'course1';
-      const nextStride = strideInput ? Number(strideInput.value) : 70;
-
-      // 歩幅が極端な値でないか確認します
-      if (!nextStride || nextStride < 20 || nextStride > 200) {
-        alert('歩幅は 20〜200 cm の間で入力してください。');
-        return;
-      }
-
-      // 設定を保存して新しいコースの進捗画面へ切り替えます
-      StorageManager.updateSettings(nextCourseId, nextStride);
-      refreshApp();
-      UIManager.switchTab('tab-home');
-      alert('設定を保存しました！');
+  const heightInputEl = document.getElementById('input-height');
+  if (heightInputEl) {
+    heightInputEl.addEventListener('input', function() {
+      UIManager.updateStridePreview();
     });
   }
-
-  // --- イベント3-2：「この地点からスタートする（ワープ）」ボタンの処理 ---
+   // --- イベント3-2：「この地点からスタートする」統合設定ボタン ---
   const applyWarpBtn = document.getElementById('btn-apply-warp');
   if (applyWarpBtn) {
     applyWarpBtn.addEventListener('click', function() {
       const courseSelect = document.getElementById('select-course');
-      const strideInput = document.getElementById('input-stride');
+      const heightInput = document.getElementById('input-height');
       const warpSelect = document.getElementById('select-warp-point');
+
       const cid = courseSelect ? courseSelect.value : 'course1';
-      const nextStride = strideInput ? Number(strideInput.value) : 70;
+      const nextHeight = heightInput ? Number(heightInput.value) : 160;
       const targetKm = warpSelect ? Number(warpSelect.value) : 0;
 
-      // 選択中の地点名を取得して確認メッセージを作ります
+      // 身長が極端な値でないかチェック
+      if (!nextHeight || nextHeight < 80 || nextHeight > 250) {
+        alert('身長は 80〜250 cm の間で入力してください。');
+        return;
+      }
+
+      // 身長から歩幅（cm）を自動計算
+      const calcStride = Math.round(nextHeight * 0.45);
+
+      // 選択中のスタート地点名を取得
       let pointLabel = targetKm + 'km地点';
       if (warpSelect && warpSelect.selectedIndex >= 0) {
         pointLabel = warpSelect.options.item(warpSelect.selectedIndex).textContent;
       }
+
       const course = Reflect.get(MASTER_DATA, cid) || MASTER_DATA.course1;
-      const msg = '「' + course.name + '」のスタート位置を\n'
-        + '【' + pointLabel + '】に設定しますか？\n'
-        + '※このコースのこれまでの歩数進捗はリセットされます（日別グラフは消えません）。';
+      const msg = '「' + course.name + '」を\n'
+        + '【' + pointLabel + '】からスタートしますか？\n'
+        + '（身長：' + nextHeight + 'cm ／ 歩幅：' + calcStride + 'cm）\n'
+        + '※これまでの実歩行数はそのまま取り込んで進みます。';
 
       if (!confirm(msg)) {
         return;
       }
 
-      // コースと歩幅の選択も保存したうえでワープ開始位置をセットします
-      if (nextStride >= 20 && nextStride <= 200) {
-        StorageManager.updateSettings(cid, nextStride);
-      } else {
-        StorageManager.updateSettings(cid, null);
-      }
+      // コース・身長・歩幅の保存とスタート地点の設定をまとめて実行
+      StorageManager.updateSettings(cid, nextHeight, calcStride);
       StorageManager.setCourseWarp(cid, targetKm);
       refreshApp();
       UIManager.switchTab('tab-home');
       alert('【' + pointLabel + '】からスタートします！');
     });
   }
-  // --- イベント4：「すべての歩行記録を完全に消去」全初期化ボタンの処理 ---
+
+  // --- イベント4：「実歩行数を完全に消去」ボタン ---
   const resetAllBtn = document.getElementById('btn-reset-data');
   if (resetAllBtn) {
     resetAllBtn.addEventListener('click', function() {
-      const msg = '【注意】すべての歩行記録グラフと全コースの進捗データを完全に消去しますか？\n'
+      const msg = '【注意】すべての実歩行数（グラフ・全コースの進捗）を完全に消去しますか？\n'
         + '※この操作は取り消せません。';
       if (!confirm(msg)) {
         return;
@@ -162,39 +141,34 @@ document.addEventListener('DOMContentLoaded', function() {
       UIManager.setTodayDate();
       refreshApp();
       UIManager.switchTab('tab-home');
-      alert('すべてのデータを初期化しました。');
+      alert('実歩行数を完全に消去しました。');
     });
   }
 
-  // --- イベント5：グラフの期間切り替えボタンがタップされた時の処理 ---
+  // --- イベント5：グラフ期間切り替えボタン ---
   const modeButtons = document.querySelectorAll('.chart-mode-btn');
   for (let i = 0; i < modeButtons.length; i++) {
     const mBtn = modeButtons.item(i);
     mBtn.addEventListener('click', function() {
-      // 押されたボタンの期間モード（day / week / month / half）を取得します
       const nextMode = this.getAttribute('data-mode');
       if (nextMode) {
         currentChartMode = nextMode;
-        // 新しい期間モードでグラフを描き直します
         refreshApp();
       }
     });
   }
 
-  // --- イベント6：「すべてのデータをファイルに保存」ボタンの処理 ---
+  // --- イベント6：「データのバックアップ」ボタン ---
   const exportBtn = document.getElementById('btn-export-data');
   if (exportBtn) {
     exportBtn.addEventListener('click', function() {
-      // バックアップ用JSON文字列を取得します
       const jsonText = StorageManager.exportBackupJson();
-      // 今日の日付（YYYYMMDD形式）を作ってファイル名に付けます
       const now = new Date();
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
       const fileName = 'tohotabi_backup_' + y + m + d + '.json';
 
-      // ファイルとしてダウンロードさせるためのBlobとリンクを作ります
       const blob = new Blob([jsonText], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -207,17 +181,15 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // --- イベント7：「保存ファイルからデータを復元」ボタンとファイル選択の処理 ---
+  // --- イベント7：「データの復元」ボタン ---
   const importBtn = document.getElementById('btn-import-data');
   const importInput = document.getElementById('input-import-file');
   if (importBtn && importInput) {
-    // 復元ボタンが押されたら隠れたファイル選択ダイアログを開きます
     importBtn.addEventListener('click', function() {
       importInput.value = '';
       importInput.click();
     });
 
-    // ファイルが選択されたら中身を読み込んで復元します
     importInput.addEventListener('change', function() {
       const files = importInput.files;
       if (!files || files.length === 0) {

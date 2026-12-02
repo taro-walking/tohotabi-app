@@ -1,66 +1,53 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <!-- 文字化けを防ぐための文字コード指定です -->
   <meta charset="UTF-8">
-  <!-- iPhoneの画面幅に合わせる重要な設定です -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <!-- ブラウザに古い画面を記憶させないキャッシュ対策です -->
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- キャッシュ対策 -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <!-- ホーム画面から開いた時にアプリ風にするiPhone専用設定です -->
+  <!-- iPhoneホーム画面用設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="徒歩旅">
-  <!-- iPhoneのホーム画面に表示する専用アイコンの指定です -->
-  <link rel="apple-touch-icon" href="icon.png?v=20261126a">
-  <!-- アプリ全体の設定ファイル（manifest.json）を読み込みます -->
-  <link rel="manifest" href="manifest.json?v=20261126a">
-  <!-- ブラウザのタブやホーム画面に表示されるタイトルです -->
+  <link rel="apple-touch-icon" href="icon.png?v=20261202">
+  <link rel="manifest" href="manifest.json?v=20261202">
   <title>徒歩旅 - マイ・ウォーキング旅</title>
-  <!-- 画面デザイン用ファイル（style.css）を読み込みます -->
-  <link rel="stylesheet" href="style.css?v=20261126a">
+  <link rel="stylesheet" href="style.css?v=20261202">
 </head>
 <body>
 
-  <!-- アプリ全体の枠組みです -->
   <div class="app-container">
 
-    <!-- 画面上部のヘッダー部分です -->
+    <!-- ヘッダー（タイトル横に小さくv1.5を追加） -->
     <header class="app-header">
-      <!-- アプリのタイトルを表示します -->
-      <h1>🚶 マイ・ウォーキング旅</h1>
-      <!-- 現在選択中のコース名を表示する場所です -->
+      <h1>
+        🚶 マイ・ウォーキング旅
+        <span style="font-size: 0.72em; font-weight: normal;">(v1.5)</span>
+      </h1>
       <p id="header-course-name" class="course-subtitle">コース読み込み中...</p>
     </header>
 
-    <!-- 3つの画面を切り替えるタブメニューボタンです -->
+    <!-- タブメニュー -->
     <nav class="tab-nav">
-      <!-- 1つ目：メインの記録・現在地画面へ切り替えるボタンです -->
       <button class="tab-btn active" data-target="tab-home">📍 記録・現在地</button>
-      <!-- 2つ目：通過した街の観光情報や歩数グラフを見る画面へ切り替えるボタンです -->
       <button class="tab-btn" data-target="tab-history">📊 旅の記録・グラフ</button>
-      <!-- 3つ目：コース変更や歩幅を設定する画面へ切り替えるボタンです -->
       <button class="tab-btn" data-target="tab-settings">⚙️ 設定</button>
     </nav>
 
-    <!-- ========================================== -->
-    <!-- 【画面1】記録・現在地タブ（初期表示）      -->
-    <!-- ========================================== -->
+    <!-- 【画面1】記録・現在地タブ -->
     <main id="tab-home" class="tab-content active">
 
-      <!-- 励ましメッセージを表示する目立つカードです -->
       <section class="card message-card">
         <p id="encouragement-msg">今日も一歩ずつ進みましょう！</p>
       </section>
 
-      <!-- 現在の到達地点と観光・物産情報、地図を表示するカードです -->
+      <!-- 到達地点・観光情報・地図 -->
       <section class="card status-card">
         <h2>現在の到達地点</h2>
-        <!-- 到達した市町村名を大きく表示します -->
         <div id="latest-point-name" class="highlight-title">---</div>
-        <!-- 累計距離と累計歩数を並べて表示します -->
         <div class="stats-row">
           <div class="stat-box">
             <span class="stat-label">累計距離</span>
@@ -71,7 +58,6 @@
             <span id="total-steps" class="stat-value">0 歩</span>
           </div>
         </div>
-        <!-- その街の名所と特産品、地域の話題を表示する枠です -->
         <div class="spot-info">
           <p><strong>🏯 名所：</strong><span id="latest-spot">---</span></p>
           <p><strong>🍱 特産：</strong><span id="latest-specialty">---</span></p>
@@ -79,157 +65,170 @@
             <strong>📰 話題：</strong><span id="latest-topic">---</span>
           </p>
         </div>
-        <!-- 拡大縮小・スクロール・ピンタップができる地図を表示する枠です -->
         <div id="route-map" class="route-map-box"></div>
       </section>
 
-      <!-- 日々の歩数を手入力するカードです（横幅いっぱいの縦並び構成） -->
+      <!-- 歩数入力カード -->
       <section class="card input-card">
         <h2>歩数を記録する</h2>
-        <!-- 1段目：枠の中に「2026/11/22（日）」と直接表示する日付入力欄です -->
         <div class="form-group">
           <label for="input-date">日付</label>
           <div style="position: relative; width: 100%; height: 46px;">
-            <!-- 画面に見える「2026/11/22（日）」表示用の枠です -->
-            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 1rem; border: 1px solid #cccccc; border-radius: 8px; background-color: #ffffff; pointer-events: none;">
-              <span id="input-date-display">2026/11/22（日）</span>
+            <div style="position: absolute; inset: 0; display: flex;
+              align-items: center; justify-content: space-between;
+              padding: 0 12px; font-size: 1rem; border: 1px solid #cccccc;
+              border-radius: 8px; background-color: #ffffff; pointer-events: none;">
+              <span id="input-date-display">2026/12/02（水）</span>
               <span>📅</span>
             </div>
-            <!-- 透明にして上に重ねる本物の日付入力部品です -->
-            <input type="date" id="input-date" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+            <input type="date" id="input-date"
+              style="position: absolute; inset: 0; width: 100%; height: 100%;
+              opacity: 0; cursor: pointer;">
           </div>
         </div>
-        <!-- 2段目：歩数を数字で入力する欄です -->
         <div class="form-group">
           <label for="input-steps">歩数（歩）</label>
           <input type="number" id="input-steps" inputmode="numeric" placeholder="例: 8000">
         </div>
-<!-- 3段目：記録を保存する実行ボタンです -->
         <button id="btn-add-steps" class="primary-btn">この歩数を記録する</button>
       </section>
 
     </main>
-    <!-- ========================================== -->
-    <!-- 【画面2】旅の記録・グラフタブ              -->
-    <!-- ========================================== -->
+ <!-- 【画面2】旅の記録・グラフタブ -->
     <section id="tab-history" class="tab-content">
-      <!-- 歩数推移を期間別（日・週・月・半年）に棒グラフ表示するカードです -->
       <div class="card">
         <h2 id="chart-title">歩数グラフ（日別・直近7日）</h2>
-        <!-- グラフの表示期間を切り替える4つのボタンです -->
         <div style="display: flex; gap: 6px; margin-bottom: 10px;">
-          <button type="button" class="chart-mode-btn" data-mode="day" style="flex: 1; padding: 6px 2px; font-size: 0.78rem; font-weight: bold; border-radius: 6px; border: 1px solid #2e6f40; background: #2e6f40; color: #ffffff; cursor: pointer;">日別(7日)</button>
-          <button type="button" class="chart-mode-btn" data-mode="week" style="flex: 1; padding: 6px 2px; font-size: 0.78rem; font-weight: bold; border-radius: 6px; border: 1px solid #cccccc; background: #ffffff; color: #333333; cursor: pointer;">週別(7週)</button>
-          <button type="button" class="chart-mode-btn" data-mode="month" style="flex: 1; padding: 6px 2px; font-size: 0.78rem; font-weight: bold; border-radius: 6px; border: 1px solid #cccccc; background: #ffffff; color: #333333; cursor: pointer;">月別(6ヶ月)</button>
-          <button type="button" class="chart-mode-btn" data-mode="half" style="flex: 1; padding: 6px 2px; font-size: 0.78rem; font-weight: bold; border-radius: 6px; border: 1px solid #cccccc; background: #ffffff; color: #333333; cursor: pointer;">半年別</button>
+          <button type="button" class="chart-mode-btn" data-mode="day"
+            style="flex: 1; padding: 6px 2px; font-size: 0.78rem;
+            font-weight: bold; border-radius: 6px; border: 1px solid #2e6f40;
+            background: #2e6f40; color: #ffffff; cursor: pointer;">
+            日別(7日)
+          </button>
+          <button type="button" class="chart-mode-btn" data-mode="week"
+            style="flex: 1; padding: 6px 2px; font-size: 0.78rem;
+            font-weight: bold; border-radius: 6px; border: 1px solid #cccccc;
+            background: #ffffff; color: #333333; cursor: pointer;">
+            週別(7週)
+          </button>
+          <button type="button" class="chart-mode-btn" data-mode="month"
+            style="flex: 1; padding: 6px 2px; font-size: 0.78rem;
+            font-weight: bold; border-radius: 6px; border: 1px solid #cccccc;
+            background: #ffffff; color: #333333; cursor: pointer;">
+            月別(6ヶ月)
+          </button>
+          <button type="button" class="chart-mode-btn" data-mode="half"
+            style="flex: 1; padding: 6px 2px; font-size: 0.78rem;
+            font-weight: bold; border-radius: 6px; border: 1px solid #cccccc;
+            background: #ffffff; color: #333333; cursor: pointer;">
+            半年別
+          </button>
         </div>
-        <!-- JavaScriptで棒グラフを自動生成して入れる場所です -->
         <div id="step-chart" class="chart-container">
           <p class="empty-text">まだ記録がありません</p>
         </div>
       </div>
 
-      <!-- コース内の全地点と到達状況・到達日付けの一覧を表示するカードです -->
       <div class="card">
         <h2>コース通過チェックリスト</h2>
-        <!-- JavaScriptで地点リストを自動生成して入れる場所です -->
         <ul id="point-list" class="point-list"></ul>
       </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- 【画面3】設定タブ                          -->
-    <!-- ========================================== -->
+    <!-- 【画面3】設定タブ（コース・身長・スタート地点を1つに統合） -->
     <section id="tab-settings" class="tab-content">
       <div class="card">
-        <h2>コースと歩幅の設定</h2>
-        <!-- コースから選ぶプルダウンメニューです -->
+        <h2>コース・歩幅・スタート設定</h2>
+
+        <!-- 1. コース選択 -->
         <div class="form-group">
           <label for="select-course">歩くコースを選択</label>
           <select id="select-course"></select>
         </div>
-        <!-- 自分の歩幅（cm）を入力する欄です -->
-        <div class="form-group">
-          <label for="input-stride">あなたの歩幅（cm）</label>
-          <input type="number" id="input-stride" inputmode="numeric" value="70">
-          <small class="help-text">※目安：身長(cm) × 0.45（例：160cmなら約72cm）</small>
-        </div>
-        <!-- 設定を保存するボタンです -->
-        <button id="btn-save-settings" class="primary-btn">設定を保存する</button>
-      </div>
 
-      <!-- 好きな地点から旅を始められる途中スタート（ワープ設定）カードです -->
-      <div class="card">
-        <h2>途中スタート（ワープ設定）</h2>
-        <!-- ワープ先の地点を選ぶプルダウンメニューです -->
+        <!-- 2. 身長入力（歩幅を自動計算して下に表示） -->
+        <div class="form-group">
+          <label for="input-height">あなたの身長（cm）</label>
+          <input type="number" id="input-height" inputmode="numeric" value="160">
+          <small class="help-text">
+            自動計算された歩幅：<strong id="calc-stride-display">72</strong> cm（身長 × 0.45）
+          </small>
+        </div>
+
+        <!-- 3. スタート地点選択（実歩行数を取り込んで開始） -->
         <div class="form-group">
           <label for="select-warp-point">スタート地点を選ぶ</label>
           <select id="select-warp-point"></select>
-          <small class="help-text">※選んだ地点から旅を始めます（日別グラフは消えません）</small>
+          <small class="help-text">
+            ※選んだ地点にこれまでの実歩行数を加えてスタートします
+          </small>
         </div>
-        <!-- 選んだ地点へワープを実行するボタンです -->
-        <button type="button" id="btn-apply-warp" style="width: 100%; padding: 12px; background-color: #2563eb; color: #ffffff; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer;">
+
+        <!-- 統合された設定保存＆スタート実行ボタン -->
+        <button type="button" id="btn-apply-warp"
+          style="width: 100%; padding: 12px; background-color: #2563eb;
+          color: #ffffff; border: none; border-radius: 8px; font-size: 1rem;
+          font-weight: bold; cursor: pointer;">
           🚀 この地点からスタートする
         </button>
       </div>
 
-      <!-- データの保存・復元・消去・アプリ更新を行うカードです -->
+      <!-- データ管理カード -->
       <div class="card">
         <h2>データ管理</h2>
-        <!-- 1. すべての歩行データと進捗をJSONファイルに保存するボタン（白背景＋緑枠）です -->
-        <button type="button" id="btn-export-data" style="width: 100%; padding: 12px; margin-bottom: 10px; background-color: #ffffff; color: #2e6f40; border: 2px solid #2e6f40; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
+        <button type="button" id="btn-export-data"
+          style="width: 100%; padding: 12px; margin-bottom: 10px;
+          background-color: #ffffff; color: #2e6f40; border: 2px solid #2e6f40;
+          border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
           💾 データのバックアップ（機種変更時等）
         </button>
-        <!-- 2. 保存したJSONファイルからデータを復元するボタン（白背景＋緑枠）です -->
-        <button type="button" id="btn-import-data" style="width: 100%; padding: 12px; margin-bottom: 14px; background-color: #ffffff; color: #2e6f40; border: 2px solid #2e6f40; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
+        <button type="button" id="btn-import-data"
+          style="width: 100%; padding: 12px; margin-bottom: 14px;
+          background-color: #ffffff; color: #2e6f40; border: 2px solid #2e6f40;
+          border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
           📂 データの復元（機種変更時等）
         </button>
-        <!-- ファイル選択ダイアログ用の隠れた入力部品です -->
-        <input type="file" id="input-import-file" accept=".json,application/json" style="display: none;">
-        <!-- 3. すべての歩行記録と進捗を完全に消去するボタン（白背景＋赤枠）です -->
-        <button type="button" id="btn-reset-data" style="width: 100%; padding: 12px; margin-bottom: 14px; background-color: #ffffff; color: #dc2626; border: 2px solid #dc2626; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
-          ⚠️ すべての歩行記録を完全に消去
+        <input type="file" id="input-import-file" accept=".json,application/json"
+          style="display: none;">
+
+        <!-- 名称変更：実歩行数を完全に消去 -->
+        <button type="button" id="btn-reset-data"
+          style="width: 100%; padding: 12px; margin-bottom: 14px;
+          background-color: #ffffff; color: #dc2626; border: 2px solid #dc2626;
+          border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer;">
+          ⚠️ 実歩行数を完全に消去
         </button>
-        <!-- 4. 最下段：iPhoneで古い画面が残った時に最新版を読み込むボタン（グレー系）です -->
-        <button type="button" onclick="location.href=location.pathname+'?t='+Date.now();" style="width: 100%; padding: 11px; background-color: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer;">
-          🔄 アプリを最新版に更新（v20261126a）
+
+        <!-- バージョンと更新日を追加 -->
+        <button type="button" onclick="location.href=location.pathname+'?t='+Date.now();"
+          style="width: 100%; padding: 11px; background-color: #f3f4f6;
+          color: #4b5563; border: 1px solid #d1d5db; border-radius: 8px;
+          font-size: 0.9rem; font-weight: bold; cursor: pointer;">
+          🔄 アプリを最新版に更新（v1.5 / 2026.12.02更新）
         </button>
       </div>
     </section>
 
   </div>
 
-  <!-- 1-1. コース1（三陸ルート）の個別データを読み込みます -->
-  <script src="course1.js?v=20261126a"></script>
-  <!-- 1-2. コース2（東海道五十三次）の4分割データを順番に読み込みます -->
-  <script src="course2_1.js?v=20261126a"></script>
-  <script src="course2_2.js?v=20261126a"></script>
-  <script src="course2_3.js?v=20261126a"></script>
-  <script src="course2_4.js?v=20261126a"></script>
-  <!-- 1-2b. 分割データを合体させるコース2本体を読み込みます -->
-  <script src="course2.js?v=20261126a"></script>
-  <!-- 1-3. 各コースデータをまとめる目次（master.js）を読み込みます -->
-  <script src="master.js?v=20261126a"></script>
-  <!-- 1-4. 全コース共通のデータ自動補完エンジンを読み込みます -->
-  <script src="course-helper.js?v=20261126a"></script>
-  <!-- 1-5. 読み込み直後に全コースの連番IDを自動採番します -->
+  <!-- 各スクリプト読み込み（キャッシュ対策バージョンを20261202に統一） -->
+  <script src="course1.js?v=20261202"></script>
+  <script src="course2_1.js?v=20261202"></script>
+  <script src="course2_2.js?v=20261202"></script>
+  <script src="course2_3.js?v=20261202"></script>
+  <script src="course2_4.js?v=20261202"></script>
+  <script src="course2.js?v=20261202"></script>
+  <script src="master.js?v=20261202"></script>
+  <script src="course-helper.js?v=20261202"></script>
   <script>CourseHelper.normalizeAllCourses();</script>
-  <!-- 2. 保存データ管理を読み込みます -->
-  <script src="storage.js?v=20261126a"></script>
-  <!-- 3. 計算・位置判定を読み込みます -->
-  <script src="logic.js?v=20261126a"></script>
-  <!-- 4.1 観光ガイドポップアップモジュールを読み込みます -->
-  <script src="guide-modal.js?v=20261126a"></script>
-  <!-- 4.2 画面表示の更新担当を読み込みます -->
-  <script src="ui.js?v=20261126a"></script>
-  <!-- 4.4 座標計算専用モジュールを読み込みます -->
-  <script src="map-calc.js?v=20261126a"></script>
-  <!-- 4.5 地図HTML生成モジュールを読み込みます -->
-  <script src="map-html.js?v=20261126a"></script>
-  <!-- 4.6 地図描画・操作モジュールを読み込みます -->
-  <script src="map.js?v=20261126a"></script>
-  <!-- 5. メイン制御を読み込みます -->
-  <script src="main.js?v=20261126a"></script>
+  <script src="storage.js?v=20261202"></script>
+  <script src="logic.js?v=20261202"></script>
+  <script src="guide-modal.js?v=20261202"></script>
+  <script src="ui.js?v=20261202"></script>
+  <script src="map-calc.js?v=20261202"></script>
+  <script src="map-html.js?v=20261202"></script>
+  <script src="map.js?v=20261202"></script>
+  <script src="main.js?v=20261202"></script>
 </body>
 </html>
-<!-- --- index.html ここまで --- -->
+<!-- --- index.html ここまで --- -->   
