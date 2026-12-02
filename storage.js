@@ -14,11 +14,11 @@ const DEFAULT_DATA = {
 // 保存データ管理モジュール
 const StorageManager = {
 
-  // 古い保存データに新しい項目が無い場合に自動移行する
+  // 保存データの自動移行と、消えかけた歩行実績の救済を行う
   _migrateData: function(rawData) {
     const data = Object.assign({}, DEFAULT_DATA, rawData);
 
-    // 既存データに身長が未登録の場合、歩幅から身長を逆算して補完する
+    // 身長が未登録の場合、歩幅から逆算して補完
     if (!rawData || typeof rawData.heightCm !== 'number') {
       const baseStride = (rawData && rawData.strideCm) ? rawData.strideCm : 72;
       data.heightCm = Math.round(baseStride / 0.45);
@@ -30,6 +30,32 @@ const StorageManager = {
     if (!data.courseStartKm || typeof data.courseStartKm !== 'object') {
       data.courseStartKm = {};
     }
+    if (!Array.isArray(data.history)) {
+      data.history = [];
+    }
+
+    // 全体履歴が空で、コース別履歴にデータが残っている場合は救済して戻す
+    if (data.history.length === 0) {
+      const cKeys = Object.keys(data.courseHistories);
+      for (let i = 0; i < cKeys.length; i++) {
+        const k = cKeys.at(i);
+        const list = Reflect.get(data.courseHistories, k);
+        if (Array.isArray(list) && list.length > data.history.length) {
+          data.history = list.slice();
+        }
+      }
+    }
+
+    // 履歴から累計歩数を再計算して一致させる
+    let sum = 0;
+    for (let i = 0; i < data.history.length; i++) {
+      const item = data.history.at(i);
+      if (item && typeof item.steps === 'number') {
+        sum += item.steps;
+      }
+    }
+    data.totalSteps = sum;
+
     return data;
   },
 
@@ -60,7 +86,7 @@ const StorageManager = {
     const numSteps = Number(steps);
     const record = { date: dateStr, steps: numSteps };
 
-    // 全コース共通の累計歩数とグラフ用履歴に追加
+    // 全コース共通の累計歩数と履歴に追加
     data.totalSteps += numSteps;
     data.history.push(record);
 
@@ -68,7 +94,7 @@ const StorageManager = {
     return data;
   },
 
-  // 指定コースの履歴・累計歩数・スタート開始距離を取得する（全歩行実績を共通反映）
+  // 指定コースの履歴・累計歩数・スタート開始距離を取得する
   getCourseStats: function(courseId, dataObj) {
     const data = dataObj || this.loadData();
     const cid = courseId || data.currentCourseId || 'course1';
@@ -108,7 +134,7 @@ const StorageManager = {
     return data;
   },
 
-  // 指定コースのスタート地点を設定する
+  // 指定コースのスタート地点を設定する（実歩行数はそのまま維持）
   setCourseWarp: function(courseId, startKm) {
     const data = this.loadData();
     const cid = courseId || data.currentCourseId || 'course1';
@@ -137,17 +163,7 @@ const StorageManager = {
     if (!parsed || !Array.isArray(parsed.history)) {
       throw new Error('バックアップデータの形式が正しくありません。');
     }
-
-    let sumSteps = 0;
-    for (let i = 0; i < parsed.history.length; i++) {
-      const item = parsed.history.at(i);
-      if (item && typeof item.steps === 'number') {
-        sumSteps += item.steps;
-      }
-    }
-
     const restored = this._migrateData(parsed);
-    restored.totalSteps = sumSteps;
     this.saveData(restored);
     return restored;
   }

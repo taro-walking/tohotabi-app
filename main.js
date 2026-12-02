@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function() {
       UIManager.updateStridePreview();
     });
   }
-  // --- イベント3-2：「この地点からスタートする」統合設定ボタン ---
+ // --- イベント3-2：「この地点からスタートする」統合設定ボタン ---
   const applyWarpBtn = document.getElementById('btn-apply-warp');
   if (applyWarpBtn) {
     applyWarpBtn.addEventListener('click', function() {
@@ -100,12 +100,13 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
 
-      // 身長から歩幅（cm）と現在の歩行実績距離（km）を計算
+      // 身長から歩幅（cm）と現在の歩行実績距離・合計距離を計算
       const calcStride = Math.round(nextHeight * 0.45);
       const data = StorageManager.loadData();
       const cStats = StorageManager.getCourseStats(cid, data);
       const currentSteps = cStats.totalSteps;
       const walkedKm = WalkLogic.calculateDistanceKm(currentSteps, calcStride);
+      const totalStartKm = Math.round((targetKm + walkedKm) * 100) / 100;
 
       // 選択中のスタート地点名を取得
       let pointLabel = targetKm + 'km地点';
@@ -113,13 +114,15 @@ document.addEventListener('DOMContentLoaded', function() {
         pointLabel = warpSelect.options.item(warpSelect.selectedIndex).textContent;
       }
 
-      // 確認メッセージ（1回のみ表示し、現在の歩行実績数値を明示）
+      // 分かりやすい確認メッセージ（1回のみ表示）
       const course = Reflect.get(MASTER_DATA, cid) || MASTER_DATA.course1;
-      const msg = '「' + course.name + '」を\n'
-        + '【' + pointLabel + '】からスタートしますか？\n\n'
-        + '・身長：' + nextHeight + ' cm（歩幅：' + calcStride + ' cm）\n'
-        + '・現在の歩行実績：' + currentSteps.toLocaleString()
-        + ' 歩（' + walkedKm + ' km）を取り込んで進みます。';
+      const msg = '【設定内容の確認】\n'
+        + '・コース：' + course.name + '\n'
+        + '・スタート地点：' + pointLabel + '\n'
+        + '・身長 / 歩幅：' + nextHeight + ' cm / ' + calcStride + ' cm\n\n'
+        + 'これまでの歩行実績 ' + currentSteps.toLocaleString()
+        + ' 歩（' + walkedKm + ' km）を加えて、\n'
+        + '合計 ' + totalStartKm + ' km 地点から旅を始めますか？';
 
       if (!confirm(msg)) {
         return;
