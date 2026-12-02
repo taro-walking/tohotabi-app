@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function() {
       UIManager.updateStridePreview();
     });
   }
-   // --- イベント3-2：「この地点からスタートする」統合設定ボタン ---
+  // --- イベント3-2：「この地点からスタートする」統合設定ボタン ---
   const applyWarpBtn = document.getElementById('btn-apply-warp');
   if (applyWarpBtn) {
     applyWarpBtn.addEventListener('click', function() {
@@ -100,8 +100,12 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
 
-      // 身長から歩幅（cm）を自動計算
+      // 身長から歩幅（cm）と現在の歩行実績距離（km）を計算
       const calcStride = Math.round(nextHeight * 0.45);
+      const data = StorageManager.loadData();
+      const cStats = StorageManager.getCourseStats(cid, data);
+      const currentSteps = cStats.totalSteps;
+      const walkedKm = WalkLogic.calculateDistanceKm(currentSteps, calcStride);
 
       // 選択中のスタート地点名を取得
       let pointLabel = targetKm + 'km地点';
@@ -109,22 +113,23 @@ document.addEventListener('DOMContentLoaded', function() {
         pointLabel = warpSelect.options.item(warpSelect.selectedIndex).textContent;
       }
 
+      // 確認メッセージ（1回のみ表示し、現在の歩行実績数値を明示）
       const course = Reflect.get(MASTER_DATA, cid) || MASTER_DATA.course1;
       const msg = '「' + course.name + '」を\n'
-        + '【' + pointLabel + '】からスタートしますか？\n'
-        + '（身長：' + nextHeight + 'cm ／ 歩幅：' + calcStride + 'cm）\n'
-        + '※これまでの実歩行数はそのまま取り込んで進みます。';
+        + '【' + pointLabel + '】からスタートしますか？\n\n'
+        + '・身長：' + nextHeight + ' cm（歩幅：' + calcStride + ' cm）\n'
+        + '・現在の歩行実績：' + currentSteps.toLocaleString()
+        + ' 歩（' + walkedKm + ' km）を取り込んで進みます。';
 
       if (!confirm(msg)) {
         return;
       }
 
-      // コース・身長・歩幅の保存とスタート地点の設定をまとめて実行
+      // 設定保存とスタート地点設定を実行してホーム画面へ戻る
       StorageManager.updateSettings(cid, nextHeight, calcStride);
       StorageManager.setCourseWarp(cid, targetKm);
       refreshApp();
       UIManager.switchTab('tab-home');
-      alert('【' + pointLabel + '】からスタートします！');
     });
   }
 
@@ -219,4 +224,4 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 });
-// --- main.js ここまで ---
+// --- main.js ここまで --- 

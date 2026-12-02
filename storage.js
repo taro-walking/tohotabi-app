@@ -30,14 +30,6 @@ const StorageManager = {
     if (!data.courseStartKm || typeof data.courseStartKm !== 'object') {
       data.courseStartKm = {};
     }
-
-    // 過去の履歴があり、コース別履歴が空の場合は現在コースへ引き継ぐ
-    const hasHistory = Array.isArray(data.history) && data.history.length > 0;
-    const keys = Object.keys(data.courseHistories);
-    if (hasHistory && keys.length === 0) {
-      const cid = data.currentCourseId || 'course1';
-      Reflect.set(data.courseHistories, cid, data.history.slice());
-    }
     return data;
   },
 
@@ -68,39 +60,34 @@ const StorageManager = {
     const numSteps = Number(steps);
     const record = { date: dateStr, steps: numSteps };
 
-    // 1. 全コース共通の累計歩数とグラフ用履歴に追加
+    // 全コース共通の累計歩数とグラフ用履歴に追加
     data.totalSteps += numSteps;
     data.history.push(record);
-
-    // 2. 選択中コース専用の履歴にも追加
-    const cid = data.currentCourseId || 'course1';
-    const cList = Reflect.get(data.courseHistories, cid) || [];
-    cList.push(record);
-    Reflect.set(data.courseHistories, cid, cList);
 
     this.saveData(data);
     return data;
   },
 
-  // 指定コースの履歴・累計歩数・スタート開始距離を取得する
+  // 指定コースの履歴・累計歩数・スタート開始距離を取得する（全歩行実績を共通反映）
   getCourseStats: function(courseId, dataObj) {
     const data = dataObj || this.loadData();
     const cid = courseId || data.currentCourseId || 'course1';
-    const cHistory = Reflect.get(data.courseHistories, cid) || [];
     const rawStartKm = Reflect.get(data.courseStartKm, cid);
     const startKm = (typeof rawStartKm === 'number') ? rawStartKm : 0;
 
-    let cTotalSteps = 0;
-    for (let i = 0; i < cHistory.length; i++) {
-      const item = cHistory.at(i);
+    // どのコースでも現在の全歩行実績（history）を取り込んで合計する
+    const allHistory = Array.isArray(data.history) ? data.history : [];
+    let sumSteps = 0;
+    for (let i = 0; i < allHistory.length; i++) {
+      const item = allHistory.at(i);
       if (item && typeof item.steps === 'number') {
-        cTotalSteps += item.steps;
+        sumSteps += item.steps;
       }
     }
 
     return {
-      history: cHistory,
-      totalSteps: cTotalSteps,
+      history: allHistory,
+      totalSteps: sumSteps,
       startKm: startKm
     };
   },
@@ -121,19 +108,13 @@ const StorageManager = {
     return data;
   },
 
-  // 指定コースのスタート地点を設定する（実歩行数は消さずにそのまま取り込む）
+  // 指定コースのスタート地点を設定する
   setCourseWarp: function(courseId, startKm) {
     const data = this.loadData();
     const cid = courseId || data.currentCourseId || 'course1';
     const kmVal = Number(startKm) || 0;
 
-    // コース履歴が未作成の場合のみ空配列を用意（既存の歩数履歴は保持）
-    if (!Reflect.get(data.courseHistories, cid)) {
-      Reflect.set(data.courseHistories, cid, []);
-    }
-    // スタート地点の距離(km)を保存
     Reflect.set(data.courseStartKm, cid, kmVal);
-
     this.saveData(data);
     return data;
   },
